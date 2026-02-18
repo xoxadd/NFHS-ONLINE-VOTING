@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>School Election System</title>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(135deg, #d9d5f8, #b8a7f8);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 30px 15px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1400px;
+    background: #f9f8ff;
+    border-radius: 25px;
+    padding: 30px 40px 40px;
+    box-shadow: 0 8px 30px rgba(150, 130, 255, 0.25);
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 40px;
+  }
+
+  .header h1 {
+    font-weight: 700;
+    color: #5b3cc4;
+    font-size: 28px;
+    margin: 0;
+  }
+
+  .header p {
+    color: #7e6ede;
+    font-size: 15px;
+    margin-top: 6px;
+  }
+
+  .logout {
+    background-color: #7e6ede;
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 28px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 15px;
+    box-shadow: 0 4px 12px rgba(126, 110, 222, 0.5);
+    transition: background-color 0.3s ease;
+  }
+
+  .logout:hover {
+    background-color: #5b3cc4;
+  }
+
+  .section {
+    margin-bottom: 50px;
+  }
+
+  .section h2 {
+    color: #5b3cc4;
+    font-weight: 700;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+
+  .vote-count {
+    color: #7e6ede;
+    font-weight: 600;
+    margin-bottom: 18px;
+  }
+
+  .grid {
+    display: grid;
+    gap: 18px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  }
+
+  .card {
+    background: white;
+    border-radius: 20px;
+    padding: 18px 12px 24px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(150, 130, 255, 0.2);
+    position: relative;
+    transition: transform 0.2s ease, box-shadow 0.3s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 10px 30px rgba(126, 110, 222, 0.45);
+  }
+
+  .card img {
+    width: 100%;
+    height: 140px;
+    border-radius: 15px;
+    object-fit: cover;
+    margin-bottom: 12px;
+  }
+
+  .card h3 {
+    font-size: 15px;
+    color: #4b3ca7;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .check {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background-color: #7e6ede;
+    color: white;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-weight: bold;
+    font-size: 18px;
+    line-height: 26px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .card.selected {
+    outline: 3px solid #7e6ede;
+  }
+
+  .card.selected .check {
+    display: flex;
+  }
+
+  .footer {
+    text-align: right;
+  }
+
+  .submit {
+    background: #7e6ede;
+    color: white;
+    border: none;
+    padding: 16px 38px;
+    border-radius: 28px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(126, 110, 222, 0.6);
+    transition: background-color 0.3s ease;
+  }
+
+  .submit:hover {
+    background-color: #5b3cc4;
+  }
+
+  .submit:disabled {
+    background: #b3a5e6;
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  @media (max-width: 1024px) {
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+  }
+
+  @media (max-width: 768px) {
+    .header {
+      flex-direction: column;
+      align-items: flex-start;
+      margin-bottom: 30px;
+    }
+
+    .logout {
+      margin-top: 12px;
+      align-self: stretch;
+      width: 100%;
+      max-width: 200px;
+    }
+
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+  }
+
+  @media (max-width: 480px) {
+    .grid {
+      grid-template-columns: repeat(auto-fill, minmax(100%, 1fr));
+    }
+
+    .submit {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>School Election 2026</h1>
+        <p>Select <strong>ONE</strong> candidate per position</p>
+      </div>
+      <button class="logout" onclick="logout()">Log Out</button>
+    </div>
+
+    <div id="elections"></div>
+
+    <div class="footer">
+      <button class="submit" id="submitVoteBtn">Review & Submit Vote</button>
+    </div>
+  </div>
+
+<script>
+// Check login
+const loggedStudent = localStorage.getItem("studentLoggedIn");
+
+if (!loggedStudent) {
+  alert("You must login first.");
+  window.location.href = "studentlogin.html";
+}
+
+// Check if voting is open
+const votingOpen = localStorage.getItem("votingOpen") === "true";
+
+if (!votingOpen) {
+  alert("Voting is currently closed.");
+  window.location.href = "index.html";
+}
+
+// Get student data
+let students = JSON.parse(localStorage.getItem("students")) || [];
+const studentData = students.find(s => s.lrn === loggedStudent);
+
+if (!studentData) {
+  alert("Student record not found.");
+  localStorage.removeItem("studentLoggedIn");
+  window.location.href = "studentlogin.html";
+} else if (studentData.status !== "Active") {
+  alert("Your account is inactive.");
+  localStorage.removeItem("studentLoggedIn");
+  window.location.href = "studentlogin.html";
+} else if (studentData.voted === true) {
+  alert("You have already voted.");
+  window.location.href = "index.html";
+}
+
+// Load candidates
+let candidates = JSON.parse(localStorage.getItem("candidates")) || [];
+const elections = document.getElementById("elections");
+const submitBtn = document.getElementById("submitVoteBtn");
+
+// Group candidates by position
+const grouped = {};
+
+candidates.forEach(candidate => {
+  if (!grouped[candidate.position]) {
+    grouped[candidate.position] = [];
+  }
+  grouped[candidate.position].push(candidate);
+});
+
+// Build voting interface
+Object.keys(grouped).forEach(position => {
+  const section = document.createElement("div");
+  section.className = "section";
+
+  section.innerHTML = `
+    <h2>${position}</h2>
+    <div class="vote-count">Votes used: <span>0</span> / 1</div>
+    <div class="grid"></div>
+  `;
+
+  const grid = section.querySelector(".grid");
+  const counter = section.querySelector("span");
+
+  grouped[position].forEach(candidate => {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    // Use candidate photo or generate random avatar
+    let photoSrc = candidate.photo;
+    if (!photoSrc) {
+      const randomNum = Math.floor(Math.random() * 70) + 1;
+      photoSrc = `https://i.pravatar.cc/300?img=${randomNum}`;
+    }
+    
+    card.innerHTML = `
+      <img src="${photoSrc}" onerror="this.src='https://i.pravatar.cc/300?img=1'">
+      <h3>${candidate.name}</h3>
+      <div class="check">✓</div>
+    `;
+
+    card.onclick = () => {
+      const selected = grid.querySelectorAll(".card.selected");
+
+      if (!card.classList.contains("selected") && selected.length >= 1) {
+        selected[0].classList.remove("selected");
+      }
+
+      card.classList.toggle("selected");
+      counter.textContent = grid.querySelectorAll(".card.selected").length;
+    };
+
+    grid.appendChild(card);
+  });
+
+  elections.appendChild(section);
+});
+
+// Logout function
+function logout() {
+  if (confirm("Are you sure you want to log out?")) {
+    localStorage.removeItem("studentLoggedIn");
+    window.location.href = "studentlogin.html";
+  }
+}
+
+// Submit vote
+submitBtn.addEventListener("click", () => {
+  // Double-check if already voted
+  const currentStudents = JSON.parse(localStorage.getItem("students")) || [];
+  const currentStudent = currentStudents.find(s => s.lrn === loggedStudent);
+  
+  if (currentStudent && currentStudent.voted) {
+    alert("You have already voted!");
+    window.location.href = "index.html";
+    return;
+  }
+  
+  const sections = document.querySelectorAll(".section");
+  let voteCast = false;
+  const votes = [];
+
+  sections.forEach(section => {
+    const position = section.querySelector("h2").textContent;
+    const selected = section.querySelector(".card.selected");
+
+    if (selected) {
+      voteCast = true;
+      const name = selected.querySelector("h3").textContent;
+      votes.push({ position, name });
+    }
+  });
+
+  if (!voteCast) {
+    alert("Please select at least one candidate.");
+    return;
+  }
+
+  // Confirm vote
+  let voteSummary = "You voted for:\n";
+  votes.forEach(v => {
+    voteSummary += `- ${v.position}: ${v.name}\n`;
+  });
+  
+  if (!confirm(voteSummary + "\n\nSubmit your vote?")) {
+    return;
+  }
+
+  // Update candidate votes
+  votes.forEach(vote => {
+    const index = candidates.findIndex(
+      c => c.name === vote.name && c.position === vote.position
+    );
+
+    if (index !== -1) {
+      candidates[index].votes = (candidates[index].votes || 0) + 1;
+    }
+  });
+
+  localStorage.setItem("candidates", JSON.stringify(candidates));
+
+  // Mark student as voted
+  const studentIndex = currentStudents.findIndex(s => s.lrn === loggedStudent);
+  if (studentIndex !== -1) {
+    currentStudents[studentIndex].voted = true;
+    localStorage.setItem("students", JSON.stringify(currentStudents));
+  }
+
+  // Clear session
+  localStorage.removeItem("studentLoggedIn");
+
+  alert("✓ Vote submitted successfully! Thank you for voting.");
+  window.location.href = "index.html";
+});
+</script>
+</body>
+</html>
